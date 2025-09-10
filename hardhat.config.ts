@@ -1,7 +1,11 @@
 import type { HardhatUserConfig } from "hardhat/config";
-
 import hardhatToolboxMochaEthersPlugin from "@nomicfoundation/hardhat-toolbox-mocha-ethers";
 import { configVariable } from "hardhat/config";
+import "@nomicfoundation/hardhat-verify";
+
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const config: HardhatUserConfig = {
   plugins: [hardhatToolboxMochaEthersPlugin],
@@ -11,7 +15,7 @@ const config: HardhatUserConfig = {
         version: "0.8.30",
       },
       production: {
-        version: "0.8.28",
+        version: "0.8.30",
         settings: {
           optimizer: {
             enabled: true,
@@ -21,6 +25,8 @@ const config: HardhatUserConfig = {
       },
     },
   },
+  // etherscan configuration removed because it is not a valid property of HardhatUserConfig
+  
   networks: {
     hardhatMainnet: {
       type: "edr-simulated",
@@ -30,13 +36,16 @@ const config: HardhatUserConfig = {
       type: "edr-simulated",
       chainType: "op",
     },
-    sepolia: {
+    basesepolia: {
       type: "http",
       chainType: "l1",
-      url: configVariable("SEPOLIA_RPC_URL"),
-      accounts: [configVariable("SEPOLIA_PRIVATE_KEY")],
+      url: configVariable("BASE_SEPOLIA_RPC_URL"),
+      accounts: [configVariable("BASE_SEPOLIA_PRIVATE_KEY")],
     },
+    
   },
+  
+  
 };
 
 export default config;

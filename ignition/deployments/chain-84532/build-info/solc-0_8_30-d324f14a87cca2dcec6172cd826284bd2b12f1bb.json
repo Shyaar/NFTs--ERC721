@@ -1,0 +1,45 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_30-d324f14a87cca2dcec6172cd826284bd2b12f1bb",
+  "solcVersion": "0.8.30",
+  "solcLongVersion": "0.8.30+commit.73712a01",
+  "userSourceNameMap": {
+    "contracts/erc1155.sol": "project/contracts/erc1155.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "prague",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/erc1155.sol": {
+        "content": "// SPDX-License-Identifier: UNLICENSED\npragma solidity ^0.8.30;\n\nimport \"./interfaces/ERCinterface.sol\";\nimport { Events } from \"./lib/events.sol\";\n\ncontract NFTMarketDapp is IERC1155 {\n\n    mapping(uint256 => mapping(address => uint256)) internal _balances;\n    mapping(address => mapping(address => bool)) internal _operatorApprovals;\n\n    mapping(bytes4 => bool) private _supportedInterfaces;\n\n    constructor() {\n        _supportedInterfaces[type(IERC165).interfaceId] = true;\n        _supportedInterfaces[type(IERC1155).interfaceId] = true;\n    }\n\n    function supportsInterface(bytes4 interfaceId) public view returns (bool) {\n        return _supportedInterfaces[interfaceId];\n    }\n\n\n\n    function balanceOf(address account, uint256 id) external view returns (uint256){\n        require(account != address(0), \"The account is an address zero:: cannot fecth balance\");\n        return _balances[id][account];\n    }\n\n\n    function balanceOfBatch(address[] calldata accounts, uint256[] calldata ids) external view returns (uint256[] memory){\n        require(accounts.length == ids.length, \"Account to ids mismatch, Please have an equal number of both\");\n\n        uint256[] memory batchBal = new uint256[](accounts.length);\n\n        for(uint256 i = 0; i<accounts.length; i++ ){\n            require(accounts[i] != address(0),\"cannot query address zero accounts\");\n\n            batchBal[i] = _balances[ids[i]][accounts[i]];\n        }\n\n        return batchBal; \n    }\n\n\n    function setApprovalForAll(address operator, bool approved) external{\n        _operatorApprovals[msg.sender][operator] = approved;\n    }\n\n\n    function isApprovedForAll(address account, address operator) external view returns (bool){\n        return _operatorApprovals[account][operator];\n    }\n\n\n    function safeTransferFrom(address from, address to, uint256 id, uint256 amount, bytes calldata data) external{\n\n        require(to != address(0), \"The receiving account is an address zero:: cannot transfer to this account\");\n        require (from == msg.sender || _operatorApprovals[from][msg.sender], \"you dont have approval to make this transfer\");\n\n        _balances[id][from] -= amount;\n        _balances[id][to] += amount;\n\n        emit Events.TransferSingle(msg.sender, from, to, id, amount);\n        \n        if(to.code.length >0){\n\n            require(IERC1155Receiver(to).onERC1155Received(msg.sender, from, id, amount, data) == IERC1155Receiver.onERC1155Received.selector, \"Receiver rejected token transfer\");\n\n        }\n    }\n\n\n    function safeBatchTransferFrom(address from, address to, uint256[] calldata ids, uint256[] calldata amounts, bytes calldata data) external{\n\n        require(to != address(0), \"The receiving account is an address zero:: cannot transfer to this account\");\n        require(ids.length == amounts.length, \"ids and amounts length mismatch\");\n        require (from == msg.sender || _operatorApprovals[from][msg.sender], \"you dont have approval to make this transfer\");\n\n        for(uint256 i = 0; i< ids.length; i++){\n            _balances[ids[i]][from] -=amounts[i];\n            _balances[ids[i]][to] +=amounts[i];\n        }\n        emit Events.TransferBatch(msg.sender, from, to, ids, amounts);\n\n        if(to.code.length >0){\n\n        require(IERC1155Receiver(to).onERC1155BatchReceived(msg.sender, from, ids, amounts, data) == IERC1155Receiver.onERC1155BatchReceived.selector, \"Receiver rejected token transfer\");\n        }\n    }\n\n}\n"
+      },
+      "project/contracts/interfaces/ERCinterface.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.30;\n\n\ninterface IERC165 {\n    function supportsInterface(bytes4 interfaceId) external view returns (bool);\n}\n\ninterface IERC1155Receiver is IERC165 {\n    function onERC1155Received(\n        address operator,\n        address from,\n        uint256 id,\n        uint256 value,\n        bytes calldata data\n    ) external returns (bytes4);\n\n    function onERC1155BatchReceived(\n        address operator,\n        address from,\n        uint256[] calldata ids,\n        uint256[] calldata values,\n        bytes calldata data\n    ) external returns (bytes4);\n}\n\ninterface IERC1155 is IERC165 {\n    function balanceOf(address account, uint256 id) external view returns (uint256);\n    function balanceOfBatch(address[] calldata accounts, uint256[] calldata ids) external view returns (uint256[] memory);\n    function setApprovalForAll(address operator, bool approved) external;\n    function isApprovedForAll(address account, address operator) external view returns (bool);\n    function safeTransferFrom(address from, address to, uint256 id, uint256 amount, bytes calldata data) external;\n    function safeBatchTransferFrom(address from, address to, uint256[] calldata ids, uint256[] calldata amounts, bytes calldata data) external;\n}"
+      },
+      "project/contracts/lib/events.sol": {
+        "content": "// SPDX-License-Identifier: UNLICENSED\npragma solidity ^0.8.30;\n\nlibrary Events {\n \n  event TransferSingle(\n        address indexed operator,\n        address indexed from,\n        address indexed to,\n        uint256 id,\n        uint256 value\n    );\n\n    event TransferBatch(\n        address indexed operator,\n        address indexed from,\n        address indexed to,\n        uint256[] ids,\n        uint256[] values\n    );\n\n    event ApprovalForAll(\n        address indexed account,\n        address indexed operator,\n        bool approved\n    );\n\n    event URI(string value, uint256 indexed id);\n\n}"
+      }
+    }
+  }
+}
